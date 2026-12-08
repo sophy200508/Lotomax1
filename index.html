@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#101827">
-<title>LotoMax V45 — Version stabilisée</title>
+<title>LotoMax V46 — Générateur EuroMillions</title>
 <script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
 
 <style>
@@ -24,7 +24,7 @@ canvas{max-height:300px}footer{margin-top:22px;color:var(--muted);font-size:12px
 @media(max-width:760px){.span8,.span7,.span6,.span5,.span4{grid-column:span 12}.metric{font-size:24px}header{position:static}.card{padding:14px}nav{padding-bottom:12px;scrollbar-width:thin}nav button{min-height:44px;padding:11px 13px}input,select,textarea,button{font-size:16px;max-width:100%}table{min-width:520px}main{padding-left:12px;padding-right:12px}.row{flex-wrap:wrap;gap:8px}}
 </style></head>
 <body>
-<header><div class="brand"><div class="logo">LM</div><div><h1>LOTOMAX V45</h1><p>Analyse descriptive des décisions et résultats</p></div><div style="margin-left:auto" id="dataBadge" class="status warn">2 843 tirages intégrés</div></div></header>
+<header><div class="brand"><div class="logo">LM</div><div><h1>LOTOMAX V46</h1><p>Analyse descriptive des décisions et résultats</p></div><div style="margin-left:auto" id="dataBadge" class="status warn">2 843 tirages intégrés</div></div></header>
 <main>
 <div id="runtimeError" class="notice" hidden role="alert"></div>\n<div class="notice"><b>Version V45 stabilisée :</b> contrôles de saisie renforcés, probabilité jackpot explicitement conditionnée à des grilles distinctes, navigation et champs adaptés aux petits écrans. Les données restent stockées localement dans ce navigateur : exporte régulièrement une sauvegarde JSON.</div>
 <div class="notice"><b>Rigueur statistique :</b> chaque tirage est indépendant. Les fréquences, retards et modèles ne prédisent pas les prochains numéros et n'augmentent pas la probabilité mathématique d'une grille. L'application sert à analyser, simuler et diversifier. Budget configuré : <b>5 € maximum par tirage</b>. Le suivi bloque désormais les ajouts qui dépassent ce plafond pour une même date.</div>
@@ -213,6 +213,20 @@ canvas{max-height:300px}footer{margin-top:22px;color:var(--muted);font-size:12px
 
 
 <section id="euro" class="view"><div class="grid">
+<div class="card span12"><h2>Générateur de grilles EuroMillions + My Million</h2>
+<p class="sub">Prépare tes grilles EuroMillions : 5 numéros parmi 50 et 2 étoiles parmi 12. Le code My Million est attribué automatiquement par FDJ lors de la validation de la participation.</p>
+<div class="notice"><b>À retenir :</b> chaque combinaison a exactement la même probabilité de jackpot : 1 sur 139 838 160. Le générateur ne prédit pas les tirages et les statistiques historiques ne rendent aucune combinaison plus probable.</div>
+<div class="grid">
+<div class="span4"><div class="field"><label>Nombre de grilles à générer</label><select id="euroGenCount"><option value="1" selected>1 grille</option><option value="2">2 grilles</option><option value="3">3 grilles</option><option value="4">4 grilles</option><option value="5">5 grilles</option></select></div></div>
+<div class="span4"><div class="field"><label>Mode de génération</label><select id="euroGenMode"><option value="random" selected>Aléatoire uniforme</option><option value="diverse">Portefeuille diversifié</option></select></div></div>
+<div class="span4"><div class="field"><label>My Million</label><input value="Code attribué par FDJ" disabled></div></div>
+</div>
+<button class="primary" onclick="generateEuroGrids()">Générer mes grilles</button>
+<button class="secondary" onclick="copyEuroGrids()">Copier les grilles</button>
+<button class="secondary" onclick="exportEuroGrids()">Exporter en CSV</button>
+<div id="euroGenResult" class="empty" style="margin-top:14px">Aucune grille générée. Choisis le nombre de grilles puis appuie sur « Générer mes grilles ».</div>
+<p class="small muted">Le mode « portefeuille diversifié » cherche à répartir les numéros et étoiles entre plusieurs grilles. Il ne modifie pas la probabilité d'une grille individuelle et ne garantit aucun gain. Vérifie le prix total et les options sur FDJ avant de valider.</p>
+</div>
 <div class="card span12"><h2>Laboratoire EuroMillions — historique séparé</h2><p class="sub">Importe les archives ZIP ou CSV officielles FDJ. Les données EuroMillions restent indépendantes du Loto : 5 numéros sur 50 et 2 étoiles. Les étoiles ont changé de plage au fil du temps ; les analyses par période doivent en tenir compte.</p>
 <div class="notice"><b>Contrôle des changements de règles :</b> 13/02/2004–06/05/2011 : 9 étoiles ; 10/05/2011–23/09/2016 : 11 étoiles ; depuis le 27/09/2016 : 12 étoiles. Les analyses d’étoiles et les backtests doivent rester dans une même période réglementaire. Les boules (1 à 50) sont comparables sur tout l’historique.</div><p><a href="https://www.fdj.fr/jeux-de-tirage/euromillions-my-million/historique" target="_blank" rel="noopener">Télécharger les archives officielles FDJ (2004 à 2026)</a></p>
 <div class="field"><label>Importer une ou plusieurs archives FDJ (.zip ou .csv)</label><input id="euroFiles" type="file" accept=".zip,.csv,.txt" multiple></div><button class="primary" onclick="importEuroFiles()">Importer et analyser</button> <button class="secondary" onclick="exportEuroCSV()">Exporter historique normalisé</button><div id="euroImportStatus" class="small muted">Aucune archive EuroMillions importée. Les données sont conservées séparément sur cet appareil.</div></div>
@@ -574,10 +588,10 @@ function exportMonthlyReport(){
  downloadBlob(new Blob(['\ufeff'+rows.map(r=>r.join(';')).join('\n')],{type:'text/csv;charset=utf-8'}),'LotoMax_Bilan_'+month+'.csv');
 }
 function exportBackup(){
- const payload={app:'LotoMax',version:45,schemaVersion:15,exportedAt:new Date().toISOString(),data:{draws:ordered(),budgets,played,decisionJournal,prospectiveProtocol:getProsProtocol(),euroDraws:(typeof euroDraws!=='undefined'?euroDraws:[])}};
+ const payload={app:'LotoMax',version:46,schemaVersion:16,exportedAt:new Date().toISOString(),data:{draws:ordered(),budgets,played,decisionJournal,prospectiveProtocol:getProsProtocol(),euroDraws:(typeof euroDraws!=='undefined'?euroDraws:[])}};
  const blob=new Blob([JSON.stringify(payload,null,2)],{type:'application/json;charset=utf-8'});
- downloadBlob(blob,'LotoMax_V45_Sauvegarde_'+new Date().toISOString().slice(0,10)+'.json');
- const el=document.getElementById('backupState');if(el)el.textContent=`Sauvegarde V45 créée : ${draws.length} tirages, ${budgets.length} bilans, ${played.length} grilles et protocole prospectif inclus.`;
+ downloadBlob(blob,'LotoMax_V46_Sauvegarde_'+new Date().toISOString().slice(0,10)+'.json');
+ const el=document.getElementById('backupState');if(el)el.textContent=`Sauvegarde V46 créée : ${draws.length} tirages, ${budgets.length} bilans, ${played.length} grilles et protocole prospectif inclus.`;
 }
 function validateProspectiveProtocol(p){
  if(p==null)return null;
@@ -646,7 +660,7 @@ function exportSafetySnapshot(){
   if(!raw){if(el)el.textContent='Aucune copie de sécurité antérieure enregistrée sur cet appareil.';alert('Aucune copie de sécurité locale n’est disponible. Crée une sauvegarde complète actuelle.');return;}
   const snap=JSON.parse(raw);
   if(!snap||snap.app!=='LotoMax-local-safety'||!Array.isArray(snap.draws)||!Array.isArray(snap.budgets)||!Array.isArray(snap.played))throw Error('La copie locale est absente ou invalide.');
-  const payload={app:'LotoMax',version:45,schemaVersion:15,exportedAt:new Date().toISOString(),recoverySnapshot:true,data:{draws:snap.draws,budgets:snap.budgets,played:snap.played,decisionJournal:Array.isArray(snap.decisionJournal)?snap.decisionJournal:[],prospectiveProtocol:validateProspectiveProtocol(snap.prospectiveProtocol??null),euroDraws:Array.isArray(snap.euroDraws)?snap.euroDraws:[]}};
+  const payload={app:'LotoMax',version:46,schemaVersion:16,exportedAt:new Date().toISOString(),recoverySnapshot:true,data:{draws:snap.draws,budgets:snap.budgets,played:snap.played,decisionJournal:Array.isArray(snap.decisionJournal)?snap.decisionJournal:[],prospectiveProtocol:validateProspectiveProtocol(snap.prospectiveProtocol??null),euroDraws:Array.isArray(snap.euroDraws)?snap.euroDraws:[]}};
   downloadBlob(new Blob([JSON.stringify(payload,null,2)],{type:'application/json;charset=utf-8'}),'LotoMax_V31_Copie_Securite_'+new Date().toISOString().slice(0,10)+'.json');
   if(el)el.textContent=`Copie locale exportée : ${snap.draws.length} tirages, ${snap.budgets.length} bilans et ${snap.played.length} grilles.`;
  }catch(e){if(el)el.textContent='Copie de sécurité non exploitable.';alert('Export de la copie impossible : '+e.message);}
@@ -778,7 +792,7 @@ function runHistoricalAudit(){
 }
 
 // Publier les actions AVANT le rendu initial : une erreur d'initialisation ne neutralise plus les boutons.
-Object.assign(window,{exportBacktest,runHistoricalAudit,runMonteCarlo,generateGrids,copyTickets,generatePortfolio,runMultiWindow,runBacktest,importFiles,addDraw,exportData,clearData,runOddsChecks,recordSpend,runLab,exportLab,calcPortfolioOdds,exportBackup,importBackup,checkStorage,savePlayedTickets,checkPlayedTickets,exportPlayedTickets,renderCalendar,calendarSelectDate,renderMonthlyReport,exportMonthlyReport});
+Object.assign(window,{generateEuroGrids,copyEuroGrids,exportEuroGrids,exportBacktest,runHistoricalAudit,runMonteCarlo,generateGrids,copyTickets,generatePortfolio,runMultiWindow,runBacktest,importFiles,addDraw,exportData,clearData,runOddsChecks,recordSpend,runLab,exportLab,calcPortfolioOdds,exportBackup,importBackup,checkStorage,savePlayedTickets,checkPlayedTickets,exportPlayedTickets,renderCalendar,calendarSelectDate,renderMonthlyReport,exportMonthlyReport});
 window.addEventListener('error',function(e){let box=document.getElementById('runtimeError');if(box){box.hidden=false;box.textContent='Erreur JavaScript : '+(e.message||'erreur inconnue')+'. Les boutons restent disponibles.';}});
 window.addEventListener('unhandledrejection',function(e){let box=document.getElementById('runtimeError');if(box){box.hidden=false;box.textContent='Erreur de traitement : '+(e.reason?.message||String(e.reason||'erreur inconnue'));}});
 document.querySelectorAll('nav button').forEach(b=>b.addEventListener('click',()=>{document.querySelectorAll('nav button').forEach(x=>x.classList.toggle('active',x===b));document.querySelectorAll('.view').forEach(x=>x.classList.toggle('active',x.id===b.dataset.tab));if(b.dataset.tab==='stats')drawStats(stats());if(b.dataset.tab==='odds')renderOdds();if(b.dataset.tab==='calendar')renderCalendar(0);if(b.dataset.tab==='quality')runHistoricalAudit();if(b.dataset.tab==='diagnostics')runDiagnostics();if(b.dataset.tab==='journal')renderDecisionJournal();if(b.dataset.tab==='decisionStats')renderDecisionStats();}));
@@ -1039,6 +1053,42 @@ function auditPellerin(){
 }
 
 // V37 — EuroMillions avec règles historiques contrôlées du Loto ; import des archives FDJ ZIP/CSV.
+let lastEuroGenerated=[];
+function euroRandomInt(max){
+ const a=new Uint32Array(1),limit=Math.floor(4294967296/max)*max;
+ do{crypto.getRandomValues(a);}while(a[0]>=limit);
+ return a[0]%max;
+}
+function euroSample(max,k){
+ const a=Array.from({length:max},(_,i)=>i+1);
+ for(let i=0;i<k;i++){const j=i+euroRandomInt(max-i);[a[i],a[j]]=[a[j],a[i]];}
+ return a.slice(0,k).sort((x,y)=>x-y);
+}
+function generateEuroGrids(){
+ const count=Number(document.getElementById('euroGenCount').value),mode=document.getElementById('euroGenMode').value;
+ if(!Number.isInteger(count)||count<1||count>5){alert('Choisis entre 1 et 5 grilles.');return;}
+ const grids=[],seen=new Set(),mainUse=Array(51).fill(0),starUse=Array(13).fill(0);
+ for(let i=0;i<count;i++){
+  let best=null,bestScore=-Infinity;
+  const tries=mode==='diverse'&&count>1?120:1;
+  for(let t=0;t<tries;t++){
+   const nums=euroSample(50,5),stars=euroSample(12,2),key=nums.join('-')+'|'+stars.join('-');
+   if(seen.has(key))continue;
+   let score=Math.random()*0.001;
+   if(mode==='diverse')score-=nums.reduce((a,n)=>a+mainUse[n],0)*10+stars.reduce((a,n)=>a+starUse[n],0)*3;
+   if(score>bestScore){bestScore=score;best={nums,stars,key};}
+  }
+  if(!best){alert('Impossible de créer une grille distincte. Relance la génération.');return;}
+  seen.add(best.key);grids.push({nums:best.nums,stars:best.stars});
+  best.nums.forEach(n=>mainUse[n]++);best.stars.forEach(n=>starUse[n]++);
+ }
+ lastEuroGenerated=grids;
+ const html=grids.map((g,i)=>`<div class="ticket"><h4>EUROMILLIONS — GRILLE ${i+1}</h4><div class="balls">${g.nums.map(n=>`<span class="ball">${n}</span>`).join('')}<span class="small muted" style="align-self:center;margin:0 6px">ÉTOILES</span>${g.stars.map(n=>`<span class="ball chance">${n}</span>`).join('')}</div></div>`).join('');
+ document.getElementById('euroGenResult').innerHTML=`<p><b>${grids.length} grille(s) générée(s)</b> · 5 numéros + 2 étoiles par grille.</p>${html}<p class="small muted">Grilles distinctes. Chaque combinaison conserve la même probabilité de jackpot.</p>`;
+}
+function euroGridText(){return lastEuroGenerated.map((g,i)=>`Grille ${i+1} : ${g.nums.join(' - ')} | Étoiles : ${g.stars.join(' - ')}`).join('\n');}
+function copyEuroGrids(){if(!lastEuroGenerated.length){alert('Génère d’abord tes grilles.');return;}const text=euroGridText();if(navigator.clipboard?.writeText){navigator.clipboard.writeText(text).then(()=>alert('Grilles copiées.')).catch(()=>prompt('Copie tes grilles :',text));}else prompt('Copie tes grilles :',text);}
+function exportEuroGrids(){if(!lastEuroGenerated.length){alert('Génère d’abord tes grilles.');return;}const rows=[['grille','numero1','numero2','numero3','numero4','numero5','etoile1','etoile2'],...lastEuroGenerated.map((g,i)=>[i+1,...g.nums,...g.stars])];downloadBlob(new Blob(['\ufeff'+rows.map(r=>r.join(';')).join('\n')],{type:'text/csv;charset=utf-8'}),'LotoMax_EuroMillions_MyMillion_V46.csv');}
 const EURO_KEY='lotomax_euromillions_draws_v1';
 let euroDraws=[];try{const x=JSON.parse(localStorage.getItem(EURO_KEY)||'[]');if(Array.isArray(x))euroDraws=x;}catch(e){}
 function euroDate(v){let m=String(v||'').match(/(20\d\d|19\d\d)[-/.](\d{1,2})[-/.](\d{1,2})/);if(m)return `${m[1]}-${m[2].padStart(2,'0')}-${m[3].padStart(2,'0')}`;m=String(v||'').match(/(\d{1,2})[-/.](\d{1,2})[-/.](20\d\d|19\d\d)/);if(m)return `${m[3]}-${m[2].padStart(2,'0')}-${m[1].padStart(2,'0')}`;return null;}
